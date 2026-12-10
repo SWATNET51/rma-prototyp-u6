@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RMA Portál &amp; Reklamační modul ERP (TO-BE Prototyp Ú6)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">TO-BE Prototyp</span>
+        <div>
+          <h1>RMA Portál &amp; Reklamační modul ERP</h1>
+          <p class="subtitle">Ověření cílového procesu vyřízení reklamace (Ú6 – Kade, Kolbasov)</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-reset" class="btn btn-outline-light" title="Obnovit výchozí testovací data">
+          ↺ Resetovat demo data
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="role-tabs" aria-label="Přepínání rolí systému">
+    <div class="tabs-inner">
+      <button class="tab-btn active" data-tab="tab-customer">
+        <span class="tab-icon">👤</span>
+        <span>1. RMA Portál (Zákazník)</span>
+      </button>
+      <button class="tab-btn" data-tab="tab-warehouse">
+        <span class="tab-icon">📦</span>
+        <span>2. Sklad (Skladník)</span>
+        <span class="badge-count" id="badge-warehouse">0</span>
+      </button>
+      <button class="tab-btn" data-tab="tab-service">
+        <span class="tab-icon">🔧</span>
+        <span>3. Servis (Technik &amp; DMN)</span>
+        <span class="badge-count" id="badge-service">0</span>
+      </button>
+      <button class="tab-btn" data-tab="tab-dashboard">
+        <span class="tab-icon">📊</span>
+        <span>4. SLA Dashboard &amp; Audit</span>
+        <span class="badge-count" id="badge-total">0</span>
+      </button>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- Toast / Notification Banner -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- TAB 1: ZÁKAZNÍK -->
+    <section id="tab-customer" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2>Podání online reklamace (UC-01)</h2>
+            <span class="step-tag">Start Event + ST-01 + ST-02</span>
+          </div>
+          <p class="muted">Ověření objednávky v ERP, kontrola 24měsíční záruky a povinného příslušenství.</p>
+
+          <div class="demo-helpers">
+            <span class="helper-label">Rychlé předvyplnění pro testování:</span>
+            <button type="button" class="btn btn-xs btn-secondary" onclick="fillDemoOrder('OBJ-2026-1001', 'jan.novak@email.cz')">
+              ✓ Objednávka v záruce (Notebook)
+            </button>
+            <button type="button" class="btn btn-xs btn-secondary" onclick="fillDemoOrder('OBJ-2024-0500', 'petra.svobodova@email.cz')">
+              ✕ Objednávka po záruce (Sluchátka)
+            </button>
+          </div>
+
+          <form id="form-lookup" class="form-row">
+            <div class="form-group">
+              <label for="inp-order">Číslo objednávky *</label>
+              <input type="text" id="inp-order" placeholder="např. OBJ-2026-1001" required />
+            </div>
+            <div class="form-group">
+              <label for="inp-email">Kontaktní e-mail *</label>
+              <input type="email" id="inp-email" placeholder="např. jan.novak@email.cz" required />
+            </div>
+            <div class="form-group align-end">
+              <button type="submit" class="btn btn-primary">Vyhledat objednávku</button>
+            </div>
+          </form>
+
+          <div id="order-result" class="hidden">
+            <hr class="divider" />
+            <div id="order-info-box" class="info-box"></div>
+
+            <form id="form-submit-rma">
+              <div class="form-group">
+                <label for="sel-product">Vyberte reklamovaný produkt *</label>
+                <select id="sel-product" required></select>
+              </div>
+
+              <div id="warranty-alert" class="alert hidden"></div>
+
+              <div id="rma-details-fields">
+                <div class="form-group">
+                  <label>Povinný checklist příslušenství (FR-02 / ST-01) *</label>
+                  <div id="checklist-container" class="checklist-box"></div>
+                </div>
+
+                <div class="form-group">
+                  <label for="inp-defect">Popis závady *</label>
+                  <textarea id="inp-defect" rows="2" placeholder="Popište prosím závadu..." required></textarea>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="sel-preference">Preferované řešení</label>
+                    <select id="sel-preference">
+                      <option value="OPRAVA">Oprava zboží</option>
+                      <option value="VYMENA">Výměna za nový kus</option>
+                      <option value="DOBROPIS">Vrácení peněz (dobropis)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="sel-carrier">Dopravce (API štítek)</label>
+                    <select id="sel-carrier">
+                      <option value="ZASILKOVNA">Zásilkovna (výdejní místo)</option>
+                      <option value="DPD">DPD Kurýr</option>
+                    </select>
+                  </div>
+                </div>
+
+                <button type="submit" class="btn btn-success btn-block">
+                  Odeslat reklamaci a vygenerovat štítek (ST-01 → ST-02)
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Zákaznické výstupy &amp; Doplnění příslušenství</h2>
+            <span class="step-tag">UC-01a / FR-09</span>
+          </div>
+          <div id="customer-output-box" class="empty-state">
+            Zde se zobrazí vygenerovaný přepravní štítek, případně okamžité zamítnutí po záruce.
+          </div>
+
+          <hr class="divider" />
+          <h3>Doplnění chybějícího příslušenství (Scénář A1)</h3>
+          <p class="muted">Pokud skladník vyzval zákazníka k doplnění dílů, zde zákazník potvrdí doposlání přes unikátní odkaz.</p>
+          <div id="customer-supplement-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SKLAD -->
+    <section id="tab-warehouse" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2>Příjem zásilky a kontrola kompletnosti (UC-02)</h2>
+            <span class="step-tag">User Task + ST-03 + Timer 3 dny</span>
+          </div>
+          <p class="muted">Skladník naskenuje RMA kód ze štítku a zkontroluje obsah balíku podle checklistu.</p>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="inp-scan-rma">Naskenovat / zadat RMA kód</label>
+              <input type="text" id="inp-scan-rma" placeholder="např. RMA-2026-00101" />
+            </div>
+            <div class="form-group align-end">
+              <button type="button" id="btn-scan-rma" class="btn btn-primary">Načíst kód (FR-06)</button>
+            </div>
+          </div>
+
+          <div id="warehouse-incoming-list" class="queue-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Expedice zásilek a výdej náhradních kusů (UC-05)</h2>
+            <span class="step-tag">User Task + FR-18</span>
+          </div>
+          <p class="muted">Případy připravené k zabalení a předání dopravci (po opravě, výměně nebo zamítnutí).</p>
+          <div id="warehouse-outgoing-list" class="queue-list"></div>
+        </div>
+      </div>
+
+      <!-- Waiting for supplement (Timer 3 days) -->
+      <div class="card mt-16">
+        <div class="card-header">
+          <h2>Případy čekající na doplnění příslušenství (Event-Based Gateway – 3 dny)</h2>
+          <span class="step-tag">ST-03 → Timer → ST-04</span>
+        </div>
+        <div id="warehouse-waiting-list" class="queue-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SERVISNÍ TECHNIK -->
+    <section id="tab-service" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h2>Fronta k diagnostice &amp; DMN vyhodnocení (UC-03)</h2>
+            <span class="step-tag">User Task + BRT-01 (DMN)</span>
+          </div>
+          <p class="muted">Technik provede triáž vady, případně nahraje fotodokumentaci poškození (ST-04), nebo spustí DMN tabulku (Unique policy).</p>
+          <div id="service-diag-list" class="queue-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Probíhající záruční opravy (UC-04)</h2>
+            <span class="step-tag">User Task → ST-06 (Paralelně)</span>
+          </div>
+          <p class="muted">Případy, u kterých DMN tabulka určila způsob řešení „oprava“.</p>
+          <div id="service-repair-list" class="queue-list"></div>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-header">
+          <h2>Vestavěná rozhodovací tabulka DMN (rozhodovani_reklamace.dmn)</h2>
+          <span class="step-tag">Hit Policy: Unique</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Je vada opravitelná?</th>
+                <th>Náklady &lt; 50 % ceny?</th>
+                <th>Náhradní kus skladem?</th>
+                <th>Způsob řešení</th>
+                <th>Poznámka</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td><code>true</code></td><td><code>true</code></td><td><code>-</code></td><td><span class="pill pill-blue">OPRAVA</span></td><td>Vada je opravitelná a oprava je ekonomicky výhodná</td></tr>
+              <tr><td>2</td><td><code>true</code></td><td><code>false</code></td><td><code>true</code></td><td><span class="pill pill-teal">VYMENA</span></td><td>Oprava je ekonomicky nevýhodná, ale nový kus je skladem</td></tr>
+              <tr><td>3</td><td><code>true</code></td><td><code>false</code></td><td><code>false</code></td><td><span class="pill pill-purple">DOBROPIS</span></td><td>Oprava je ekonomicky nevýhodná a náhradní kus není skladem</td></tr>
+              <tr><td>4</td><td><code>false</code></td><td><code>-</code></td><td><code>true</code></td><td><span class="pill pill-teal">VYMENA</span></td><td>Vada je neopravitelná, nový kus je skladem</td></tr>
+              <tr><td>5</td><td><code>false</code></td><td><code>-</code></td><td><code>false</code></td><td><span class="pill pill-purple">DOBROPIS</span></td><td>Vada je neopravitelná a náhradní kus není skladem</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: DASHBOARD & AUDIT -->
+    <section id="tab-dashboard" class="tab-panel">
+      <div class="kpi-grid" id="kpi-grid"></div>
+
+      <div class="card mt-16">
+        <div class="card-header">
+          <h2>Přehled všech RMA případů a SLA (FR-19)</h2>
+          <span class="step-tag">Zákonná lhůta 30 dní</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="tbl-all-rma">
+            <thead>
+              <tr>
+                <th>RMA Kód</th>
+                <th>Zákazník &amp; Produkt</th>
+                <th>Stav procesu</th>
+                <th>DMN / Výsledek</th>
+                <th>SLA (zbývá dní)</th>
+                <th>Dokumenty</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-header">
+          <h2>Auditní záznam událostí (NFR-07) &amp; Simulace notifikací</h2>
+          <span class="step-tag">Logování změn stavů</span>
+        </div>
+        <div id="audit-log-box" class="audit-log"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal for Documents (Label / Protocol / Credit Note) -->
+  <div id="doc-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modal-title">Náhled dokumentu</h3>
+        <button type="button" class="btn-close" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="window.print()">🖨 Vytisknout / PDF</button>
+        <button type="button" class="btn btn-primary" onclick="closeModal()">Zavřít</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
