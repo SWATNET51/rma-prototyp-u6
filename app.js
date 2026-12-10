@@ -789,9 +789,24 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
 });
 
 document.getElementById("btn-reset").addEventListener("click", () => {
+  localStorage.removeItem(STORAGE_KEY);
   state = getInitialState();
+  selectedOrder = null;
+
+  // Vyčištění formulářů a výstupních boxů v UI
+  document.getElementById("form-lookup").reset();
+  document.getElementById("form-submit-rma").reset();
+  document.getElementById("order-result").classList.add("hidden");
+  document.getElementById("warranty-alert").classList.add("hidden");
+  document.getElementById("inp-scan-rma").value = "";
+
+  const outBox = document.getElementById("customer-output-box");
+  outBox.className = "empty-state";
+  outBox.textContent = "Zde se zobrazí vygenerovaný přepravní štítek, případně okamžité zamítnutí po záruce.";
+
+  closeModal();
   saveState();
-  showToast("Demo data byla obnovena do výchozího stavu.");
+  showToast("Demo data i formuláře byly obnoveny do výchozího stavu.");
 });
 
 // Init
