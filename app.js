@@ -27,7 +27,7 @@ const MOCK_ORDERS = [
       {
         polozka_id: 102,
         kod_produktu: "MON-27-4K",
-        nazev_produktu: "Monitor UltraSharp 27" 4K",
+        nazev_produktu: 'Monitor UltraSharp 27" 4K',
         cena_s_dph: 11490,
         zaruka_do: "2028-03-15",
         skladem_novy_kus: false,
@@ -73,7 +73,7 @@ function getInitialState() {
         zakaznik: "Jan Novák",
         email: "jan.novak@email.cz",
         cislo_uctu: "123456789/0800",
-        produkt: "Monitor UltraSharp 27" 4K",
+        produkt: 'Monitor UltraSharp 27" 4K',
         kod_produktu: "MON-27-4K",
         cena_s_dph: 11490,
         skladem_novy_kus: false,
